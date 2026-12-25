@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.musthafa.prayertime"
-    android:versionCode="31"
-    android:versionName="0.0">
+    android:versionCode="38"
+    android:versionName="0.1">
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -33,8 +34,38 @@
         </activity>
 
         <activity
+            android:name="com.musthafa.prayertime.SettingsActivity"
+            android:label="Settings"
+            android:exported="false" />
+
+        <activity
             android:name="com.musthafa.prayertime.LocationActivity"
             android:label="Location"
+            android:exported="false" />
+
+        <activity
+            android:name="com.musthafa.prayertime.PrayerTimesActivity"
+            android:label="Prayer Times"
+            android:exported="false" />
+
+        <activity
+            android:name="com.musthafa.prayertime.TasbihActivity"
+            android:label="Tasbih counter"
+            android:exported="false" />
+
+        <activity
+            android:name="com.musthafa.prayertime.DuaActivity"
+            android:label="Dua after the adhan"
+            android:exported="false" />
+
+        <activity
+            android:name="com.musthafa.prayertime.DuaListActivity"
+            android:label="Duas"
+            android:exported="false" />
+
+        <activity
+            android:name="com.musthafa.prayertime.RemindersActivity"
+            android:label="Reminders"
             android:exported="false" />
 
         <activity
@@ -47,6 +78,10 @@
             android:exported="false" />
 
         <receiver
+            android:name="com.musthafa.prayertime.ReminderReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name="com.musthafa.prayertime.BootReceiver"
             android:exported="true">
             <intent-filter>
@@ -56,6 +91,11 @@
 
         <service
             android:name="com.musthafa.prayertime.AdhanService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <service
+            android:name="com.musthafa.prayertime.ReminderService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
     </application>

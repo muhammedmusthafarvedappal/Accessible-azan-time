@@ -15,6 +15,8 @@ import android.media.MediaRecorder;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Vibrator;
 import android.provider.Settings;
 import android.speech.RecognizerIntent;
@@ -62,18 +64,30 @@ public class MainActivity extends Activity {
     private String activeKey = null;
     private Button activePlayButton = null;
     private Button testButton = null;
+    private TextView headerLine;
+    private String headerClock = "";
+    private String headerNextShown = "";
+    private String headerNextSpoken = "";
+    private final Handler clockHandler = new Handler(Looper.getMainLooper());
+    private final Runnable clockTick = new Runnable() {
+        public void run() {
+            updateClock();
+            updateNext();
+            clockHandler.postDelayed(this, 30000);
+        }
+    };
+    private int shownLang = -1;
+    private boolean shownDark = false;
     private boolean testActive = false;
     private MediaRecorder recorder = null;
     private File recordFile = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeMode.apply(this);
         prefs = getSharedPreferences("prayer_times", Context.MODE_PRIVATE);
-        if (prefs.getBoolean("dark_mode", false)) {
-            setTheme(android.R.style.Theme_DeviceDefault);
-        } else {
-            setTheme(android.R.style.Theme_DeviceDefault_Light);
-        }
+        shownLang = Lang.index(this);
+        shownDark = ThemeMode.isDark(this);
         super.onCreate(savedInstanceState);
 
         ScrollView scroll = new ScrollView(this);
@@ -82,13 +96,51 @@ public class MainActivity extends Activity {
         root.setPadding(dp(20), dp(24), dp(20), dp(32));
         scroll.addView(root);
 
-        Button aboutButton = new Button(this);
-        aboutButton.setText(Lang.t(this, "about"));
-        aboutButton.setMinHeight(dp(48));
-        aboutButton.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { showAbout(); }
+        if (isPrayerScreen()) {
+            buildPrayerTimesScreen(root);
+        } else {
+            buildMainScreen(root);
+        }
+
+        setContentView(scroll);
+        refreshAll();
+        refreshLocationButton();
+        if (!isPrayerScreen()) {
+            AlarmScheduler.scheduleAll(this);
+            askForPermissions();
+            if (prefs.getString("loc_lat", null) != null && !dayString().equals(prefs.getString("loc_day", ""))) {
+                applyLocationTimes();
+            }
+            maybeCheckIp();
+        }
+    }
+
+    /** True on the prayer times screen, which reuses everything this screen already does. */
+    protected boolean isPrayerScreen() {
+        return false;
+    }
+
+    /** The main screen: the clock line, then one row for everything he can open. */
+    private void buildMainScreen(LinearLayout root) {
+        headerLine = new TextView(this);
+        headerLine.setTextSize(18);
+        headerLine.setPadding(0, 0, 0, dp(12));
+        headerLine.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_NONE);
+        root.addView(headerLine);
+
+        updateClock();
+        updateNext();
+
+        Button settingsButton = new Button(this);
+        settingsButton.setText("Settings");
+        settingsButton.setContentDescription("Settings. Language, theme and about this app.");
+        settingsButton.setMinHeight(dp(56));
+        settingsButton.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+            }
         });
-        root.addView(aboutButton);
+        root.addView(settingsButton);
 
         locationButton = new Button(this);
         locationButton.setTextSize(18);
@@ -110,23 +162,72 @@ public class MainActivity extends Activity {
         });
         root.addView(autoLocBox);
 
+        Button prayerTimes = new Button(this);
+        prayerTimes.setText("Prayer Times");
+        prayerTimes.setContentDescription("Prayer Times. Opens the five prayer times and the sound of each one.");
+        prayerTimes.setMinHeight(dp(56));
+        prayerTimes.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, PrayerTimesActivity.class));
+            }
+        });
+        root.addView(prayerTimes);
+
+        Button tasbih = new Button(this);
+        tasbih.setText("Tasbih counter");
+        tasbih.setContentDescription("Tasbih counter. Opens a counter for dhikr.");
+        tasbih.setMinHeight(dp(56));
+        tasbih.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, TasbihActivity.class));
+            }
+        });
+        root.addView(tasbih);
+
+        Button duas = new Button(this);
+        duas.setText("Duas");
+        duas.setContentDescription("Duas. Opens the list of duas.");
+        duas.setMinHeight(dp(56));
+        duas.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, DuaListActivity.class));
+            }
+        });
+        root.addView(duas);
+
+        Button asma = new Button(this);
+        asma.setText(Lang.t(this, "asma"));
+        asma.setMinHeight(dp(56));
+        asma.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, AsmaActivity.class));
+            }
+        });
+        root.addView(asma);
+
+        Button reminders = new Button(this);
+        reminders.setText("Reminders");
+        reminders.setContentDescription("Reminders. Opens the reminders you set before or after a prayer.");
+        reminders.setMinHeight(dp(56));
+        reminders.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, RemindersActivity.class));
+            }
+        });
+        root.addView(reminders);
+    }
+
+    /**
+     * The five prayer rows, exactly as they were on the main screen, with the heading and a way
+     * back. Tapping a prayer opens the same dialog it always did, so nothing about a prayer row
+     * changed except where it lives.
+     */
+    private void buildPrayerTimesScreen(LinearLayout root) {
         TextView title = new TextView(this);
-        title.setText("Accessible Azan Time");
-        title.setTextSize(26);
-        title.setGravity(Gravity.START);
+        title.setText("Prayer Times");
+        title.setTextSize(24);
+        title.setPadding(0, 0, 0, dp(12));
         root.addView(title);
-
-        TextView subtitle = new TextView(this);
-        subtitle.setText("The Accessible Prayer Companion");
-        subtitle.setTextSize(15);
-        subtitle.setPadding(0, dp(2), 0, 0);
-        root.addView(subtitle);
-
-        TextView help = new TextView(this);
-        help.setText(Lang.t(this, "help"));
-        help.setTextSize(16);
-        help.setPadding(0, dp(8), 0, dp(20));
-        root.addView(help);
 
         for (int i = 0; i < 5; i++) {
             final int index = i;
@@ -149,87 +250,95 @@ public class MainActivity extends Activity {
             root.addView(row);
         }
 
-        CheckBox flip = new CheckBox(this);
-        flip.setText(Lang.t(this, "flip"));
-        flip.setTextSize(16);
-        flip.setChecked(prefs.getBoolean("flip_stop", true));
-        flip.setPadding(0, dp(20), 0, dp(8));
-        flip.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                prefs.edit().putBoolean("flip_stop", isChecked).commit();
+        Button close = new Button(this);
+        close.setText("Close");
+        close.setContentDescription("Close prayer times and go back to the main screen");
+        close.setMinHeight(dp(56));
+        close.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { finish(); }
+        });
+        root.addView(close);
+    }
+
+    /** The next prayer still to come today, or tomorrow's Fajr once Isha has passed. */
+    private void updateNext() {
+        try {
+            java.util.Calendar now = java.util.Calendar.getInstance();
+            int nowMin = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE);
+            int best = -1;
+            int bestMin = Integer.MAX_VALUE;
+            for (int i = 0; i < 5; i++) {
+                int m = minutesFor(i);
+                if (m > nowMin && m < bestMin) {
+                    bestMin = m;
+                    best = i;
+                }
             }
-        });
-        root.addView(flip);
-
-        Button test = new Button(this);
-        test.setText(Lang.t(this, "test"));
-        test.setMinHeight(dp(56));
-        testButton = test;
-        test.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { toggleTest(); }
-        });
-        root.addView(test);
-
-
-        Button language = new Button(this);
-        language.setText(Lang.t(this, "language") + ": " + Lang.name(this, Lang.index(this)));
-        language.setMinHeight(dp(56));
-        language.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { showLanguageDialog(); }
-        });
-        root.addView(language);
-
-        Button themeButton = new Button(this);
-        themeButton.setText(Lang.t(this, "theme") + ": " + (prefs.getBoolean("dark_mode", false) ? Lang.t(this, "dark") : Lang.t(this, "light")));
-        themeButton.setMinHeight(dp(56));
-        themeButton.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                boolean dark = prefs.getBoolean("dark_mode", false);
-                prefs.edit().putBoolean("dark_mode", !dark).commit();
-                recreate();
+            boolean tomorrow = false;
+            if (best < 0) {
+                best = 0;
+                bestMin = minutesFor(0);
+                tomorrow = true;
             }
-        });
-        root.addView(themeButton);
-
-        Button asma = new Button(this);
-        asma.setText(Lang.t(this, "asma"));
-        asma.setMinHeight(dp(56));
-        asma.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                startActivity(new Intent(MainActivity.this, AsmaActivity.class));
-            }
-        });
-        root.addView(asma);
-
-        Button saveLog = new Button(this);
-        saveLog.setText(Lang.t(this, "savelog"));
-        saveLog.setMinHeight(dp(56));
-        saveLog.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { saveLogAndEmail(); }
-        });
-        root.addView(saveLog);
-
-        TextView note = new TextView(this);
-        note.setText(Lang.t(this, "note"));
-        note.setTextSize(14);
-        note.setPadding(0, dp(20), 0, 0);
-        root.addView(note);
-
-        TextView about = new TextView(this);
-        about.setText(Lang.t(this, "developer") + ": Muhammed_musthafarvedappal");
-        about.setTextSize(14);
-        about.setPadding(0, dp(24), 0, 0);
-        root.addView(about);
-
-        setContentView(scroll);
-        refreshAll();
-        refreshLocationButton();
-        AlarmScheduler.scheduleAll(this);
-        askForPermissions();
-        if (prefs.getString("loc_lat", null) != null && !dayString().equals(prefs.getString("loc_day", ""))) {
-            applyLocationTimes();
+            headerNextShown = "Next: " + pname(best) + " at " + timeText(bestMin) + (tomorrow ? " tomorrow" : "");
+            headerNextSpoken = "next " + pname(best) + " at " + timeText(bestMin) + (tomorrow ? " tomorrow" : "");
+        } catch (Throwable t) {
+            headerNextShown = "Next prayer time is not known yet.";
+            headerNextSpoken = "next prayer time is not known yet";
         }
-        maybeCheckIp();
+        renderHeader();
+    }
+
+    /** The clock and the next prayer written as one text, spoken as one sentence. */
+    private void renderHeader() {
+        if (headerLine == null) return;
+        String clock = headerClock == null ? "" : headerClock;
+        String shown = headerNextShown == null ? "" : headerNextShown;
+        String spoken = headerNextSpoken == null ? "" : headerNextSpoken;
+        String text;
+        String desc;
+        if (clock.length() == 0 && shown.length() == 0) {
+            return;
+        } else if (clock.length() == 0) {
+            text = shown;
+            desc = spoken;
+        } else if (shown.length() == 0) {
+            text = clock;
+            desc = "Current time, " + clock;
+        } else {
+            text = clock + " | " + shown;
+            desc = clock + ", " + spoken;
+        }
+        headerLine.setText(text);
+        headerLine.setContentDescription(desc);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        updateClock();
+        updateNext();
+        clockHandler.removeCallbacks(clockTick);
+        clockHandler.postDelayed(clockTick, 30000);
+        if (shownLang != Lang.index(this) || shownDark != ThemeMode.isDark(this)) {
+            recreate();
+        }
+    }
+
+    /** The phone's own clock, in the format the phone is set to. */
+    private void updateClock() {
+        try {
+            headerClock = android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date());
+        } catch (Throwable ignored) {
+        }
+        renderHeader();
+    }
+
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        clockHandler.removeCallbacks(clockTick);
     }
 
     private String aboutField(int i) {
@@ -287,7 +396,8 @@ public class MainActivity extends Activity {
         box.addView(sys);
 
         TextView ver = new TextView(this);
-        ver.setText(aboutField(7) + ": 0.0");
+        String shownVersion = UpdateChecker.installedVersion(this);
+        ver.setText(aboutField(7) + ": " + (shownVersion.length() == 0 ? "0.1" : shownVersion));
         ver.setTextSize(14);
         ver.setPadding(0, dp(12), 0, 0);
         box.addView(ver);
@@ -298,65 +408,6 @@ public class MainActivity extends Activity {
         builder.setView(sc);
         builder.setPositiveButton(Lang.t(this, "cancel"), null);
         builder.show();
-    }
-
-    private String buildLog() {
-        StringBuilder b = new StringBuilder();
-        b.append("Accessible Azan Time log\n");
-        b.append("version 0.0\n");
-        b.append("android ").append(Build.VERSION.RELEASE).append(" (sdk ").append(Build.VERSION.SDK_INT).append(")\n");
-        b.append("device ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL).append("\n");
-        b.append("language ").append(Lang.code(this)).append("\n");
-        b.append("dark mode ").append(prefs.getBoolean("dark_mode", false)).append("\n");
-        try {
-            if (Build.VERSION.SDK_INT >= 31) {
-                AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-                b.append("exact alarms allowed ").append(am != null && am.canScheduleExactAlarms()).append("\n");
-            }
-            if (Build.VERSION.SDK_INT >= 33) {
-                b.append("notifications allowed ")
-                        .append(checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED).append("\n");
-            }
-            AudioManager amg = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            if (amg != null) {
-                b.append("alarm volume ").append(amg.getStreamVolume(AudioManager.STREAM_ALARM))
-                        .append(" of ").append(amg.getStreamMaxVolume(AudioManager.STREAM_ALARM)).append("\n");
-                b.append("music volume ").append(amg.getStreamVolume(AudioManager.STREAM_MUSIC))
-                        .append(" of ").append(amg.getStreamMaxVolume(AudioManager.STREAM_MUSIC)).append("\n");
-                b.append("ringer mode ").append(amg.getRingerMode()).append("\n");
-            }
-        } catch (Exception e) {
-            b.append("system info error ").append(e.toString()).append("\n");
-        }
-        for (int i = 0; i < 5; i++) {
-            b.append(pname(i)).append(" ")
-                    .append(timeText(minutesFor(i))).append(" ")
-                    .append(AdhanStore.labelFor(this, soundKeyFor(i))).append("\n");
-        }
-        b.append("added adhans ").append(AdhanStore.count(this)).append("\n");
-        b.append("flip stop ").append(prefs.getBoolean("flip_stop", true)).append("\n");
-        return b.toString();
-    }
-
-    private void saveLogAndEmail() {
-        String log = buildLog();
-        try {
-            File f = new File(getFilesDir(), "azan-log.txt");
-            java.io.FileOutputStream out = new java.io.FileOutputStream(f);
-            out.write(log.getBytes("UTF-8"));
-            out.close();
-        } catch (Exception e) {
-        }
-        try {
-            Intent i = new Intent(Intent.ACTION_SEND);
-            i.setType("text/plain");
-            i.putExtra(Intent.EXTRA_EMAIL, new String[]{"muhammedmuthu888@gmail.com"});
-            i.putExtra(Intent.EXTRA_SUBJECT, "Accessible Azan Time log");
-            i.putExtra(Intent.EXTRA_TEXT, log);
-            startActivity(Intent.createChooser(i, Lang.t(this, "savelog")));
-        } catch (Exception e) {
-            Toast.makeText(this, log, Toast.LENGTH_LONG).show();
-        }
     }
 
     private void openEmail() {
@@ -569,6 +620,7 @@ public class MainActivity extends Activity {
 
     private void refreshAll() {
         for (int i = 0; i < 5; i++) {
+            if (timeButtons[i] == null) continue;
             String t = timeText(minutesFor(i));
             timeButtons[i].setText(pname(i) + ", " + t);
             timeButtons[i].setContentDescription(pname(i) + ", " + t);
@@ -861,11 +913,8 @@ public class MainActivity extends Activity {
                 } else if (which == 1) {
                     applySound(index, "vibrate");
                 } else {
-                    if (index == 0) {
-                        showKeyList(index, AdhanCatalog.FAJR_KEYS, Lang.t(MainActivity.this, "fajradhan"));
-                    } else {
-                        showGroupDialog(index);
-                    }
+                    // Every prayer asks Sunni or Shia first, Fajr included.
+                    showGroupDialog(index);
                 }
             }
         });
@@ -878,9 +927,16 @@ public class MainActivity extends Activity {
         builder.setItems(new String[]{Lang.t(this, "sunni"), Lang.t(this, "shia")}, new DialogInterface.OnClickListener() {
             public void onClick(DialogInterface d, int which) {
                 if (which == 0) {
-                    showKeyList(index, index == 0 ? AdhanCatalog.FAJR_SUNNI_KEYS : AdhanCatalog.SUNNI_KEYS, Lang.t(MainActivity.this, "sunniadhan"));
+                    // Sunni: its own Fajr list, and the general list for the other prayers.
+                    String[] keys = index == 0 ? AdhanCatalog.FAJR_SUNNI_KEYS : AdhanCatalog.SUNNI_KEYS;
+                    String title = index == 0
+                            ? Lang.t(MainActivity.this, "fajradhan") + ", " + Lang.t(MainActivity.this, "sunni")
+                            : Lang.t(MainActivity.this, "sunniadhan");
+                    showKeyList(index, keys, title);
                 } else {
-                    showKeyList(index, index == 0 ? AdhanCatalog.FAJR_SHIA_KEYS : AdhanCatalog.SHIA_KEYS, Lang.t(MainActivity.this, "shiaadhan"));
+                    // Shia: one list for every prayer, Fajr included, because the Shia adhan for
+                    // Fajr is the same adhan.
+                    showKeyList(index, AdhanCatalog.SHIA_KEYS, Lang.t(MainActivity.this, "shiaadhan"));
                 }
             }
         });
@@ -898,7 +954,7 @@ public class MainActivity extends Activity {
             String label;
             if (AdhanCatalog.isNumbered(keys[k])) {
                 counter++;
-                label = String.valueOf(counter);
+                label = AdhanCatalog.isNamed(keys[k]) ? AdhanCatalog.labelFor(keys[k]) : String.valueOf(counter);
             } else {
                 label = AdhanCatalog.labelFor(keys[k]);
             }
@@ -1112,12 +1168,16 @@ public class MainActivity extends Activity {
                 player = new MediaPlayer();
                 player.setDataSource(path);
                 player.prepare();
+                applyPreviewVolume();
                 player.start();
             } else {
                 int res = AdhanCatalog.resFor(key);
                 if (res == 0) return;
                 player = MediaPlayer.create(this, res);
-                if (player != null) player.start();
+                if (player != null) {
+                    applyPreviewVolume();
+                    player.start();
+                }
             }
             if (player != null) {
                 player.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
@@ -1181,6 +1241,7 @@ public class MainActivity extends Activity {
             }
             player = MediaPlayer.create(this, resId);
             if (player != null) {
+                applyPreviewVolume();
                 player.start();
             }
         } catch (Exception e) {
@@ -1279,12 +1340,12 @@ public class MainActivity extends Activity {
         }
         if (playing) {
             try { player.pause(); } catch (Exception e) { }
-            testButton.setText(previewField(0));
+            if (testButton != null) testButton.setText(previewField(0));
             return;
         }
         if (player != null && testActive) {
             try { player.start(); } catch (Exception e) { }
-            testButton.setText(previewField(1));
+            if (testButton != null) testButton.setText(previewField(1));
             return;
         }
         String key = soundKeyFor(0);
@@ -1300,7 +1361,7 @@ public class MainActivity extends Activity {
         }
         startKey(key);
         testActive = true;
-        testButton.setText(previewField(1));
+        if (testButton != null) testButton.setText(previewField(1));
     }
 
     private void testAdhan() {
@@ -1318,7 +1379,7 @@ public class MainActivity extends Activity {
     private void vibrate() {
         Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
         if (v != null && v.hasVibrator()) {
-            v.vibrate(700);
+            v.vibrate(ThemeMode.vibrationPattern(this), -1);
         }
     }
 
@@ -1329,10 +1390,21 @@ public class MainActivity extends Activity {
             }
             player = MediaPlayer.create(this, resId);
             if (player != null) {
+                applyPreviewVolume();
                 player.start();
             }
         } catch (Exception e) {
             Toast.makeText(this, "Could not play the sound.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** The adhan volume from Settings, applied to the previews in this screen as well. */
+    private void applyPreviewVolume() {
+        try {
+            if (player == null) return;
+            float v = ThemeMode.adhanVolume(this) / 100f;
+            player.setVolume(v, v);
+        } catch (Throwable ignored) {
         }
     }
 

@@ -1,0 +1,19 @@
+Accessible Azan Time 0.1, versionCode 38
+
+This build moves the five prayer rows off the main screen into their own Prayer Times screen.
+
+Three files changed or added since versionCode 37. Everything else is identical.
+
+AndroidManifest.xml
+  Moves versionCode from 37 to 38, and registers the new Prayer Times screen.
+
+src/com/musthafa/prayertime/MainActivity.java
+  The five prayer rows are gone from the main screen. In their place is one button, Prayer Times.
+  The rows themselves are unchanged, word for word: the same button, the same size, the same
+  spoken description and the same dialog when tapped, so every prayer row behaves exactly as it
+  did. Duas now comes before Asma ul Husna, as asked, and the saved-reminder button stays at the
+  end so reminders are still reachable. The screen refresh no longer touches rows that are not
+  on the screen it is showing.
+
+src/com/musthafa/prayertime/PrayerTimesActivity.java (new)
+  The Prayer Times screen: a heading, the five prayer rows, and a Close button.
