@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Everything the app fetches is https, except the broadcaster's own backup stream server,
+     which is plain http. That one host is allowed here and nothing else is. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">m.live.net.sa</domain>
+    </domain-config>
+</network-security-config>

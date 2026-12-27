@@ -1,19 +1,120 @@
-Accessible Azan Time 0.1, versionCode 38
+Accessible Azan Time, everything changed from versionCode 37 to versionCode 88, all in one zip.
 
-This build moves the five prayer rows off the main screen into their own Prayer Times screen.
+The cumulative changes-only zip: every file that differs from the source of versionCode 37, which is
+the point just before this day's work began, in the version it has in versionCode 88. Nothing else.
 
-Three files changed or added since versionCode 37. Everything else is identical.
+WHAT IS IN IT, GROUPED BY FEATURE
 
-AndroidManifest.xml
-  Moves versionCode from 37 to 38, and registers the new Prayer Times screen.
+ABOUT, PRIVACY AND THE AGREEMENT
+  AboutActivity.java, AboutText.java, AboutTextActivity.java, AboutFull.java, Tutorial.java,
+  TutorialActivity.java, AndroidManifest.xml
+  The About list kept short, one row per topic, each a real button that opens its own screen. The
+  order puts the app's own information first: what this app does, permissions, credits and sources,
+  then Privacy Policy, then User Agreement. Every page name follows the app's language, all 37 of
+  them; the full text is written in English and in Malayalam, and the other languages read the
+  English text under their own names. The policy and the agreement are written from what this app
+  actually does, including every host it contacts, and the permissions page explains each permission
+  in turn.
+  In versionCode 83 the User Agreement page no longer says the word ഖുർആൻ twice in the same breath.
+  Under the heading ഖുർആൻ എഴുത്തും വിവർത്തനങ്ങളും the paragraph used to open ഖുർആന്റെ അറബി എഴുത്ത്
+  ഖുർആൻ തന്നെയാണ്, the word twice in one sentence and a third time in the heading; that first
+  sentence is gone, and the paragraph now opens ഈ ആപ്പിലെ വിവർത്തനങ്ങൾ അർത്ഥങ്ങളുടെ വിവർത്തനങ്ങളാണ്.
+  The English page was cut the same way. Three other lines that repeated the word just above them
+  were tightened in the same build, in Malayalam and English.
 
-src/com/musthafa/prayertime/MainActivity.java
-  The five prayer rows are gone from the main screen. In their place is one button, Prayer Times.
-  The rows themselves are unchanged, word for word: the same button, the same size, the same
-  spoken description and the same dialog when tapped, so every prayer row behaves exactly as it
-  did. Duas now comes before Asma ul Husna, as asked, and the saved-reminder button stays at the
-  end so reminders are still reachable. The screen refresh no longer touches rows that are not
-  on the screen it is showing.
+THE DEVELOPER ROW IS AS IT WAS (versionCode 88)
+  AboutActivity.java
+  The developer row on the About screen reads exactly as it did before, the handle form with its
+  underscore: Muhammed_musthafarvedappal. It is one line, the same in every language.
 
-src/com/musthafa/prayertime/PrayerTimesActivity.java (new)
-  The Prayer Times screen: a heading, the five prayer rows, and a Close button.
+THE ICON AND THE ROW PICTURES (versionCode 86)
+  res/mipmap-*/ic_launcher.png, ic_launcher_foreground.png, ic_launcher_background.png,
+  res/mipmap-anydpi-v26/ic_launcher.xml, res/drawable-*/row_*.png, Ui.java, MainActivity.java,
+  SettingsActivity.java
+  The launcher icon is the Kaaba at night: the black cube with its gold band and door, the lamps at
+  its foot lit, a crescent and stars behind it. It is an adaptive icon (a night sky layer behind, the
+  cube inside the middle 72 dp in front) with the plain five-size PNGs for older launchers, and the
+  package name and the signing key are untouched. Sixteen small line icons sit at the start of the
+  main rows and the Settings rows, tinted to the accent colour: gear, clock, beads, hand, repeat,
+  star, bell, live waves, book, question mark, pin, speaker, globe, moon, text size and info. They
+  are decoration only: no content description, no word changed, and at 20 dp inside a 56 dp row they
+  add no height. The APK grows by about 40 KB.
+
+THE LOOK OF THE WHOLE APP (versionCode 85)
+  Ui.java, res/values/styles.xml, ThemeMode.java, and one call added to every screen
+  The app now has one look instead of each screen looking like its own thing. styles.xml holds two
+  themes, a light one on warm paper and a dark one on near black, with one green accent, and the
+  window, the action bar, the status bar and every control take their colours from it. Ui.java holds
+  the rest: one button shape, one set of type sizes, one spacing scale, and a polish() call that each
+  screen makes once, after it has built itself, which gives every button and every line of text the
+  same treatment. The Quran reader's rows are built by it too: the ayah number small in the accent
+  colour, the Arabic large and right to left, the meaning under it smaller and quieter, with a thin
+  rule between ayahs. polish() changes only how things look: no word changes, no content description
+  is added, and no control is created, so what TalkBack reads is exactly what it read before.
+
+  The same build adds a display size to Settings, in Language and display: Small, Medium or Large,
+  a radio-style list with the one in use marked, Medium as it was. It scales the text and the spacing
+  of every screen, the size is kept after a restart, and the row and its three choices are named in
+  the app's own language, all 37 of them (Lang.java's SIZE table). Small is a tenth smaller, Large a
+  little under a fifth bigger; no button is clipped and no control is pushed off the screen, because
+  every button grows with its text and wraps a long word instead of cutting it.
+
+THE PLAYERS AND THE PRAYER TIMES HEADING (versionCode 84)
+  MainActivity.java, LivePlayerActivity.java, QuranActivity.java, Volume.java
+  The prayer times screen no longer carries a heading of its own: the window title already says
+  Prayer Times, and the second one on the page made TalkBack say it twice. The live Makkah and
+  Madinah player and the Quran player each have a Volume up and a Volume down button, real buttons
+  with their own names, and each press moves the phone's media volume one step and says the level it
+  landed on. Volume.java is the one place that does that.
+
+PRAYER TIMES, AND THE TIMES NOT DRIFTING
+  PrayerCalc.java, PrayerTimesActivity.java, TimeFmt.java, School.java, MainActivity.java
+  The calculation corrected so Fajr and Isha hold their place; Asr and calculation methods; the time
+  format; Sunrise as a sixth row; the prayer times on their own screen; a time he sets himself kept
+  as a difference from the calculation and carried forward day by day; the countdown to the next
+  prayer.
+
+SAYING THE TIME OUT LOUD
+  SpokenTime.java, MainActivity.java
+  "5:21 AM", "5 21 am", "0521", "1730", "17:30", "5.21 pm" set exactly that time; a bare "5:21" takes
+  the half of the day nearest the time that prayer already has; a phrase it cannot read whole is
+  refused and nothing is stored. Malayalam number words and day-parts as a fallback.
+
+PLACE AND LOCATION
+  LocationActivity.java, CityTree.java, PlaceMatch.java, PlaceUse.java, NearbyPlaces.java,
+  assets/geonames_admin1.txt, assets/geonames_cities.txt, assets/geonames_countries.txt
+
+DUAS AND DHIKR
+  Dua.java, DuaActivity.java, DuaListActivity.java, Dhikr.java, DhikrActivity.java,
+  DhikrListActivity.java, DhikrText.java, res/values/strings.xml
+
+TASBIH
+  TasbihActivity.java
+  A clean counter, the vibration at the round numbers, saved dhikrs that open again and carry on, and
+  Save that writes onto the open dhikr without asking for a name again.
+
+ASMA AND QURAN
+  AsmaActivity.java, QuranActivity.java, QuranChoiceActivity.java, QuranData.java,
+  QuranReaderActivity.java
+
+LIVE PLAYER
+  LiveActivity.java, LivePlayerActivity.java, LiveStreams.java, res/xml/network_security_config.xml
+
+REMINDERS AND SOUNDS
+  RemindersActivity.java, ReminderStore.java, ReminderService.java, SoundPicker.java, Sounds.java,
+  Durations.java
+
+CHECK FOR UPDATE THAT INSTALLS
+  UpdateChecker.java, UpdateDownload.java, ApkFileProvider.java, AndroidManifest.xml
+
+SETTINGS, LANGUAGE AND THE ADHAN
+  SettingsActivity.java, ThemeMode.java, Lang.java, PreviewText.java, Picker.java, AppLog.java,
+  AdhanCatalog.java, AdhanService.java, AdhanReceiver.java, AdhanNotify.java, AdhanQuiet.java,
+  AlarmScheduler.java, PersistentNotice.java
+
+ANDROIDMANIFEST.XML AND BUILDING.TXT
+  versionCode 37 to 88, versionName 0.1 to 0.2, the permissions, the file provider, the About pages
+  activity, and the build instructions.
+
+NOT IN THIS ZIP
+  The adhan recordings and the other sound files in res/raw.

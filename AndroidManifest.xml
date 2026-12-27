@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.musthafa.prayertime"
-    android:versionCode="38"
-    android:versionName="0.1">
+    android:versionCode="88"
+    android:versionName="0.2">
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -16,11 +17,13 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:label="Accessible Azan Time"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="true"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@android:style/Theme.DeviceDefault.Light">
 
         <activity
@@ -49,6 +52,16 @@
             android:exported="false" />
 
         <activity
+            android:name="com.musthafa.prayertime.AboutActivity"
+            android:label="About"
+            android:exported="false" />
+
+        <activity
+            android:name="com.musthafa.prayertime.TutorialActivity"
+            android:label="Tutorial"
+            android:exported="false" />
+
+        <activity
             android:name="com.musthafa.prayertime.TasbihActivity"
             android:label="Tasbih counter"
             android:exported="false" />
@@ -64,14 +77,60 @@
             android:exported="false" />
 
         <activity
+            android:name="com.musthafa.prayertime.DhikrListActivity"
+            android:label="Dhikr"
+            android:exported="false" />
+
+        <activity
+            android:name="com.musthafa.prayertime.DhikrActivity"
+            android:label="Dhikr"
+            android:exported="false" />
+
+        <activity
             android:name="com.musthafa.prayertime.RemindersActivity"
             android:label="Reminders"
+            android:exported="false" />
+
+        <activity
+            android:name="com.musthafa.prayertime.QuranActivity"
+            android:label="Quran"
+            android:exported="false" />
+
+        <activity
+            android:name="com.musthafa.prayertime.QuranReaderActivity"
+            android:label="Quran reader"
+            android:exported="false" />
+
+        <activity
+            android:name="com.musthafa.prayertime.QuranChoiceActivity"
+            android:label="Quran"
+            android:exported="false" />
+
+        <activity
+            android:name="com.musthafa.prayertime.LiveActivity"
+            android:label="Makkah and Madinah Live"
+            android:exported="false" />
+
+        <activity
+            android:name="com.musthafa.prayertime.LivePlayerActivity"
+            android:label="Live"
+            android:exported="false" />
+
+        <activity
+            android:name="com.musthafa.prayertime.AboutTextActivity"
+            android:label="About"
             android:exported="false" />
 
         <activity
             android:name="com.musthafa.prayertime.AsmaActivity"
             android:label="Asma ul Husna"
             android:exported="false" />
+
+        <provider
+            android:name="com.musthafa.prayertime.ApkFileProvider"
+            android:authorities="com.musthafa.prayertime.files"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <receiver
             android:name="com.musthafa.prayertime.AdhanReceiver"

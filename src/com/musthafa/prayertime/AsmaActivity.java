@@ -16,6 +16,7 @@ public class AsmaActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeMode.apply(this);
         super.onCreate(savedInstanceState);
 
         boolean malayalam = Lang.code(this).equals("ml");
@@ -62,11 +63,11 @@ public class AsmaActivity extends Activity {
             meaning.setPadding(0, dp(2), 0, 0);
             block.addView(meaning);
 
-            block.setContentDescription(Asma.ARABIC[i] + ", " + Asma.TRANSLIT[i] + ", " + meaning.getText());
             root.addView(block);
         }
 
         setContentView(scroll);
+        Ui.polish(this);
     }
 
     private void playAudio() {
@@ -109,6 +110,6 @@ public class AsmaActivity extends Activity {
     }
 
     private int dp(int value) {
-        return (int) (value * getResources().getDisplayMetrics().density);
+        return Ui.dp(this, value);
     }
 }

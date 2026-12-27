@@ -1,0 +1,54 @@
+BUILDING ACCESSIBLE AZAN TIME
+=============================
+
+There is no Gradle here. The app is built by four Android tools called directly:
+aapt2 (resources), javac (java), d8 (dex) and zipalign (the final file).
+
+WHAT YOU NEED
+  A JDK, version 17.
+  The Android SDK, with:
+    build-tools (this build used 34.0.0): it holds aapt2, d8, zipalign and apksigner
+    platform android-35: it holds android.jar, the library the code is compiled against
+  The app runs on Android 5.0 and later (minSdk 21) and targets Android 14 (targetSdk 34).
+
+WHERE THEY ARE, USUALLY
+  Windows  C:\Users\<you>\AppData\Local\Android\Sdk
+  Mac      ~/Library/Android/sdk
+  Linux    ~/Android/Sdk
+  Inside that folder: build-tools\34.0.0\ and platforms\android-35\android.jar
+  If you do not have them, Android Studio's SDK Manager installs both.
+
+THE THREE PATHS TO CHANGE
+  At the top of build.sh, three lines point at the tools on the machine that built this.
+  Point them at yours:
+
+    BT=/path/to/Android/Sdk/build-tools/34.0.0
+    AJ=/path/to/Android/Sdk/platforms/android-35/android.jar
+    JAVAC=/path/to/jdk-17/bin/javac
+
+THE COMMANDS
+  Run these from the folder that holds AndroidManifest.xml, src, res and assets.
+  They are what build.sh does, in order:
+
+    mkdir -p build/gen build/classes build/dex
+    "$BT/aapt2" compile --dir res -o build/res.zip
+    "$BT/aapt2" link -o build/base.apk -I "$AJ" --manifest AndroidManifest.xml build/res.zip -A assets --java build/gen
+    find src build/gen -name '*.java' > build/sources.txt
+    "$JAVAC" -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath "$AJ" -d build/classes @build/sources.txt
+    find build/classes -name '*.class' > build/classlist.txt
+    "$BT/d8" --lib "$AJ" --min-api 21 --output build/dex @build/classlist.txt
+    cd build && cp base.apk work.apk && zip -q -j work.apk dex/classes.dex && cd ..
+    "$BT/zipalign" -f 4 build/work.apk build/AccessibleAzanTime.apk
+
+THE RESULT
+  build/AccessibleAzanTime.apk, unsigned.
+  To install it over the app he already has, it must be signed with the same key as the
+  released builds. Sign it with apksigner, or open it in Android Studio's Build menu.
+  On a fresh phone any key works.
+
+TWO NOTES
+  The version number is in AndroidManifest.xml: android:versionCode and android:versionName.
+  Raise versionCode by one for every build that is installed over an older one.
+  build.sh and README.md in this archive are older copies from an earlier version; the
+  commands above are the ones that build this one. The adhan recordings are now included
+  in res/raw, so nothing has to be added by hand.

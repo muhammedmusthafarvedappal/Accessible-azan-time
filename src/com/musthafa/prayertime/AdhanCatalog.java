@@ -5,27 +5,41 @@ public class AdhanCatalog {
     public static final String[] KEYS = {
             "mute", "vibrate", "chime1", "chime2", "chime3", "chime4", "beep1", "beep2", "beep3", "beep4",
             "sunni_1", "sunni_2", "sunni_3", "sunni_4", "sunni_5", "sunni_6", "sunni_7", "sunni_8", "sunni_9", "sunni_10", "sunni_11", "sunni_12",
-            "makkah_fajr", "fajr_mansoor", "fajr_bahanan", "shia_1", "shia_2", "shia_3", "shia_4", "shia_5", "shia_6"
+            "makkah_fajr", "fajr_mansoor", "fajr_bahanan", "shia_1", "shia_2", "shia_3", "shia_4", "shia_5", "shia_6", "shia_7",
+            "sunni_13", "fajr_madinah", "sunni_mossad"
     };
 
-    public static final String[] LABELS = {
-            "Mute", "Vibration", "Chime 1", "Chime 2", "Chime 3", "Chime 4", "Beep 1", "Beep 2", "Beep 3", "Beep 4",
-            "Adhan 1", "Adhan 2", "Adhan 3", "Adhan 4", "Adhan 5", "Sobhi", "Kurtishi", "Al Haram", "Hagia Sophia", "Adhan 9", "Adhan 10", "Adhan 11",
-            "Makkah Fajr", "Fajr - Mansoor Az-Zahrani", "Fajr - Salim Bahanan", "Shia Adhan 1", "Shia Adhan 2 - Karbala", "Shia Adhan 3 - Moazenzadeh", "Shia Adhan 4", "Shia Adhan 5", "Shia Adhan 6"
-    };
 
-    public static final String[] FAJR_KEYS = {"makkah_fajr", "fajr_mansoor", "fajr_bahanan", "sunni_9", "chime1", "chime2", "chime3", "chime4", "beep1", "beep2", "beep3", "beep4"};
-    public static final String[] FAJR_SUNNI_KEYS = {"makkah_fajr", "fajr_mansoor", "fajr_bahanan", "sunni_9", "chime1", "chime2", "chime3", "chime4", "beep1", "beep2", "beep3", "beep4"};
-    public static final String[] FAJR_SHIA_KEYS = {"shia_1", "shia_2", "shia_3", "shia_4", "shia_5", "shia_6", "chime1", "chime2", "chime3", "chime4", "beep1", "beep2", "beep3", "beep4"};
-    public static final String[] SUNNI_KEYS = {"sunni_1", "sunni_2", "sunni_3", "sunni_4", "sunni_5", "sunni_6", "sunni_7", "sunni_8", "sunni_10", "sunni_11", "sunni_12", "chime1", "chime2", "chime3", "chime4", "beep1", "beep2", "beep3", "beep4"};
-    public static final String[] SHIA_KEYS = {"shia_1", "shia_2", "shia_3", "shia_4", "shia_5", "shia_6", "chime1", "chime2", "chime3", "chime4", "beep1", "beep2", "beep3", "beep4"};
+    public static final String[] FAJR_KEYS = {"makkah_fajr", "fajr_mansoor", "fajr_bahanan", "fajr_madinah", "sunni_9", "chime1", "chime2", "chime3", "chime4", "beep1", "beep2", "beep3", "beep4"};
+    public static final String[] FAJR_SUNNI_KEYS = {"makkah_fajr", "fajr_mansoor", "fajr_bahanan", "fajr_madinah", "sunni_9", "chime1", "chime2", "chime3", "chime4", "beep1", "beep2", "beep3", "beep4"};
+    public static final String[] FAJR_SHIA_KEYS = {"shia_1", "shia_2", "shia_3", "shia_4", "shia_5", "shia_6", "shia_7", "chime1", "chime2", "chime3", "chime4", "beep1", "beep2", "beep3", "beep4"};
+    public static final String[] SUNNI_KEYS = {"sunni_1", "sunni_2", "sunni_3", "sunni_4", "sunni_5", "sunni_6", "sunni_7", "sunni_8", "sunni_10", "sunni_11", "sunni_12", "sunni_13", "sunni_mossad", "chime1", "chime2", "chime3", "chime4", "beep1", "beep2", "beep3", "beep4"};
+    /** The Shia list: the same one for every prayer, Fajr included. */
+    public static final String[] SHIA_KEYS = {"shia_1", "shia_2", "shia_3", "shia_4", "shia_5", "shia_6", "shia_7", "chime1", "chime2", "chime3", "chime4", "beep1", "beep2", "beep3", "beep4"};
 
-    public static boolean isNumbered(String key) {
-        if (key == null) return false;
-        if (key.startsWith("chime")) return false;
-        if (key.startsWith("beep")) return false;
-        if (key.startsWith("user:")) return false;
-        return true;
+    /**
+     * The number an adhan is known by. Every list numbers its own adhans from 1 in the order he
+     * hears them, and each adhan belongs to one list only, so a number means the same thing in the
+     * list and everywhere else it is written.
+     */
+    public static int numberOf(String key) {
+        if (key == null) return 0;
+        int n = positionOf(FAJR_SUNNI_KEYS, key);
+        if (n > 0) return n;
+        n = positionOf(SUNNI_KEYS, key);
+        if (n > 0) return n;
+        return positionOf(SHIA_KEYS, key);
+    }
+
+    private static int positionOf(String[] keys, String key) {
+        int n = 0;
+        for (int i = 0; i < keys.length; i++) {
+            String k = keys[i];
+            boolean adhan = !k.startsWith("chime") && !k.startsWith("beep");
+            if (adhan) n++;
+            if (k.equals(key)) return adhan ? n : 0;
+        }
+        return 0;
     }
 
     public static int resFor(String key) {
@@ -59,14 +73,20 @@ public class AdhanCatalog {
         if (key.equals("shia_4")) return R.raw.azan_shia_4;
         if (key.equals("shia_5")) return R.raw.azan_shia_5;
         if (key.equals("shia_6")) return R.raw.azan_shia_6;
+        if (key.equals("shia_7")) return R.raw.azan_shia_7;
+        if (key.equals("sunni_13")) return R.raw.azan_sunni_13;
+        if (key.equals("fajr_madinah")) return R.raw.azan_sunni_madinah_fajr;
+        if (key.equals("sunni_mossad")) return R.raw.azan_sunni_mossad;
         return 0;
     }
 
     public static String labelFor(String key) {
         if (key == null) return "Mute";
-        for (int i = 0; i < KEYS.length; i++) {
-            if (KEYS[i].equals(key)) return LABELS[i];
-        }
+        int n = numberOf(key);
+        if (n > 0) return "Adhan " + n;
+        if (key.startsWith("chime")) return "Chime " + key.substring(5);
+        if (key.startsWith("beep")) return "Beep " + key.substring(4);
+        if (key.equals("vibrate")) return "Vibration";
         return "Mute";
     }
 }

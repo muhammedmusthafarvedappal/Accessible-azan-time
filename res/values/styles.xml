@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app's own colours. One set for the light theme, one for the dark theme, used by the
+         window, the action bar and every screen, so nothing is styled twice. -->
+    <color name="paper">#F7F4EE</color>
+    <color name="ink">#1B1C1A</color>
+    <color name="green">#0F6B57</color>
+    <color name="green_dark">#0B5344</color>
+    <color name="night">#101312</color>
+    <color name="night_surface">#1A1E1C</color>
+    <color name="mint">#57C9A6</color>
+    <color name="night_ink">#ECEFEA</color>
+
+    <style name="AppLight" parent="@android:style/Theme.DeviceDefault.Light">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:colorBackground">@color/paper</item>
+        <item name="android:colorAccent">@color/green</item>
+        <item name="android:colorPrimary">@color/green</item>
+        <item name="android:colorPrimaryDark">@color/green_dark</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:statusBarColor">@color/green_dark</item>
+        <item name="android:navigationBarColor">@color/paper</item>
+    </style>
+
+    <style name="AppDark" parent="@android:style/Theme.DeviceDefault">
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:colorBackground">@color/night</item>
+        <item name="android:colorAccent">@color/mint</item>
+        <item name="android:colorPrimary">@color/night_surface</item>
+        <item name="android:colorPrimaryDark">@color/night</item>
+        <item name="android:textColorPrimary">@color/night_ink</item>
+        <item name="android:statusBarColor">@color/night</item>
+        <item name="android:navigationBarColor">@color/night</item>
+    </style>
+</resources>
